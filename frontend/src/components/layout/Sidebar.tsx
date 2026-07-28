@@ -26,41 +26,55 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
       {/* Mobile Backdrop */}
       {isOpen && (
         <div
-          className="fixed inset-0 z-40 bg-zinc-950/20 backdrop-blur-sm md:hidden"
+          className="fixed inset-0 z-40 bg-zinc-950/40 backdrop-blur-xs md:hidden transition-opacity"
           onClick={onClose}
+          aria-hidden="true"
         />
       )}
 
       {/* Sidebar Container */}
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-50 flex w-64 flex-col border-r border-white/5 bg-[#1f665c] px-4 py-6 transition-transform duration-300 md:translate-x-0 ${
+        className={`fixed top-0 bottom-0 left-0 z-50 flex w-64 flex-col border-r border-teal-900/40 bg-[#0a3832] dark:bg-[#072723] px-4 py-6 transition-transform duration-300 ease-out md:translate-x-0 ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        {/* Brand/Logo (Matches reference design) */}
+        {/* Brand Header */}
         <div className="mb-8 flex items-center justify-between px-3">
-          <div className="flex items-center gap-2">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 text-white border border-white/15">
-              <Icon name="Coins" size={18} weight="fill" />
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-500/20 text-teal-300 border border-teal-400/20 shadow-xs">
+              <Icon name="Coins" size={20} weight="fill" />
             </div>
-            <h1 className="text-base font-extrabold tracking-tight text-white m-0 leading-none">
-              KeuanganKu
-            </h1>
+            <div className="flex flex-col">
+              <h1 className="text-base font-bold tracking-tight text-white m-0 leading-none">
+                KeuanganKu
+              </h1>
+              <span className="text-[10px] font-medium text-teal-300/70 tracking-wider uppercase mt-1">
+                Workspace Finansial
+              </span>
+            </div>
           </div>
+          {/* Close button on mobile */}
+          <button
+            onClick={onClose}
+            className="md:hidden text-teal-200/70 hover:text-white p-1 rounded-lg"
+            aria-label="Tutup menu"
+          >
+            <Icon name="X" size={18} />
+          </button>
         </div>
 
         {/* Navigation Links */}
-        <nav className="flex-1 space-y-1.5">
+        <nav className="flex-1 space-y-1.5" aria-label="Navigasi Utama">
           {navItems.map(item => (
             <NavLink
               key={item.to}
               to={item.to}
               onClick={onClose}
               className={({ isActive }) =>
-                `flex group items-center gap-3 rounded-full px-4 py-2.5 text-sm font-semibold transition-all ${
+                `flex group items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-all duration-150 ${
                   isActive
-                    ? 'bg-[#c5f870] text-[#1f665c] shadow-sm shadow-[#c5f870]/10'
-                    : 'text-white/70 hover:bg-white/5 hover:text-white'
+                    ? 'bg-teal-400/15 text-teal-200 border border-teal-400/30 shadow-xs'
+                    : 'text-zinc-300/70 hover:bg-white/5 hover:text-white border border-transparent'
                 }`
               }
             >
@@ -68,9 +82,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
                 <>
                   <Icon
                     name={item.icon}
-                    size={20}
+                    size={19}
                     weight={isActive ? 'fill' : 'regular'}
-                    className={isActive ? 'text-[#1f665c]' : 'text-white/50 group-hover:text-white'}
+                    className={isActive ? 'text-teal-300' : 'text-teal-200/60 group-hover:text-white'}
                   />
                   <span>{item.label}</span>
                 </>
@@ -79,35 +93,38 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
           ))}
         </nav>
 
-        {/* Footer Info / Logout */}
-        <div className="border-t border-white/10 pt-4">
-          <div className="mb-4 flex items-center gap-3 px-3">
-            <div className="flex h-10 w-10 overflow-hidden shrink-0 items-center justify-center rounded-full bg-white/10 text-white border border-white/10">
+        {/* User Card & Logout */}
+        <div className="border-t border-teal-950/60 dark:border-teal-900/30 pt-4 mt-auto">
+          <div className="mb-3 flex items-center gap-3 px-3 py-2 rounded-xl bg-teal-950/40 border border-teal-900/30">
+            <div className="flex h-9 w-9 overflow-hidden shrink-0 items-center justify-center rounded-full bg-teal-800/40 text-teal-200 border border-teal-700/40">
               {settings.profile_picture ? (
                 <img
                   src={settings.profile_picture}
-                  alt="Profile"
+                  alt={settings.name}
                   className="h-full w-full object-cover"
                 />
               ) : (
-                <Icon name="User" size={20} />
+                <span className="text-xs font-bold text-teal-300">
+                  {settings.name.charAt(0).toUpperCase()}
+                </span>
               )}
             </div>
-            <div className="overflow-hidden">
-              <p className="truncate text-sm font-semibold text-white m-0">
+            <div className="overflow-hidden flex-1">
+              <p className="truncate text-xs font-bold text-white m-0">
                 {settings.name}
               </p>
-              <p className="truncate text-xs text-white/50 m-0 mt-0.5 font-medium">
+              <p className="truncate text-[10px] text-teal-300/70 m-0 font-medium">
                 {settings.badge || 'Premium User'}
               </p>
             </div>
           </div>
+
           <button
             onClick={logout}
-            className="flex group w-full items-center gap-3 rounded-full px-4 py-2.5 text-sm font-semibold text-red-400 transition-colors hover:bg-red-500/10"
+            className="flex group w-full items-center gap-2.5 rounded-xl px-3.5 py-2 text-xs font-bold text-rose-300/90 transition-colors hover:bg-rose-500/10 hover:text-rose-200"
           >
-            <Icon name="SignOut" size={20} className="text-red-400 group-hover:text-red-300" />
-            <span>Keluar</span>
+            <Icon name="SignOut" size={18} className="text-rose-400 group-hover:text-rose-300" />
+            <span>Keluar Sesi</span>
           </button>
         </div>
       </aside>
@@ -116,3 +133,4 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
 };
 
 export default Sidebar;
+

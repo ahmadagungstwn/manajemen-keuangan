@@ -9,34 +9,27 @@ import { getErrorMessage } from '../../lib/errors';
 export const Budgets: React.FC = () => {
   const { budgets, categories, transactions, upsertBudget, deleteBudget, settings } = useApp();
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [selectedCategoryId, setSelectedCategoryId] = useState('');
+  const [editingBudget, setEditingBudget] = useState<Budget | null>(null);
+
+  // Month & Year selection for budgets view
+  const today = useMemo(() => new Date(), []);
+  const [selectedMonth, setSelectedMonth] = useState<number>(today.getMonth());
+  const [selectedYear, setSelectedYear] = useState<number>(today.getFullYear());
+
+  // Form State
+  const [categoryId, setCategoryId] = useState('');
   const [limitAmount, setLimitAmount] = useState<number>(0);
 
-  // Time details
-  const today = new Date();
-  const currentMonth = today.getMonth(); // 0-11
-  const currentYear = today.getFullYear();
-
-  // Get only expense categories
-  const expenseCategories = useMemo(() => {
-    return categories.filter(c => c.type === 'expense');
-  }, [categories]);
-
-  // Filter budgets of current month
-  const monthlyBudgets = useMemo(() => {
-    return budgets.filter(b => b.month === currentMonth && b.year === currentYear);
-  }, [budgets, currentMonth, currentYear]);
-
-  // Group transactions of current month by category
+  // Current month expense category totals
   const categoryExpenses = useMemo(() => {
     const map: Record<string, number> = {};
     transactions
       .filter(tx => {
-        const txDate = new Date(tx.transaction_date);
+        const d = new Date(tx.transaction_date);
         return (
           tx.type === 'expense' &&
-          txDate.getMonth() === currentMonth &&
-          txDate.getFullYear() === currentYear
+          d.getMonth() === selectedMonth &&
+          d.getFullYear() === selectedYear
         );
       })
       .forEach(tx => {
@@ -45,37 +38,35 @@ export const Budgets: React.FC = () => {
         }
       });
     return map;
-  }, [transactions, currentMonth, currentYear]);
+  }, [transactions, selectedMonth, selectedYear]);
+
+  // Filter budgets by selected month & year
+  const activeBudgets = useMemo(() => {
+    return budgets.filter(b => b.month === selectedMonth && b.year === selectedYear);
+  }, [budgets, selectedMonth, selectedYear]);
 
   const openAddModal = () => {
-    // Select first category that doesn't have a budget yet
-    const unbudgeted = expenseCategories.find(
-      c => !monthlyBudgets.some(b => b.category_id === c.id)
-    );
-    setSelectedCategoryId(unbudgeted?.id || expenseCategories[0]?.id || '');
+    setEditingBudget(null);
+    const expCats = categories.filter(c => c.type === 'expense');
+    setCategoryId(expCats[0]?.id || '');
     setLimitAmount(0);
     setIsModalOpen(true);
   };
 
-  const openEditModal = (budget: Budget) => {
-    setSelectedCategoryId(budget.category_id);
-    setLimitAmount(budget.limit_amount);
+  const openEditModal = (b: Budget) => {
+    setEditingBudget(b);
+    setCategoryId(b.category_id);
+    setLimitAmount(b.limit_amount);
     setIsModalOpen(true);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedCategoryId || limitAmount <= 0) return;
+    if (!categoryId || limitAmount <= 0) return;
 
     try {
-      await upsertBudget(selectedCategoryId, limitAmount, currentMonth, currentYear);
-      // Wait, is it edit or add? We can check if selectedCategory already has a budget in this month
-      const isExisting = monthlyBudgets.some(b => b.category_id === selectedCategoryId);
-      if (isExisting) {
-        fireToast('success', 'Anggaran berhasil diperbarui!');
-      } else {
-        fireToast('success', 'Anggaran berhasil diatur!');
-      }
+      await upsertBudget(categoryId, limitAmount, selectedMonth, selectedYear);
+      fireToast('success', editingBudget ? 'Anggaran berhasil diperbarui!' : 'Anggaran berhasil dibuat!');
       setIsModalOpen(false);
     } catch (err: unknown) {
       fireToast('error', getErrorMessage(err));
@@ -83,10 +74,7 @@ export const Budgets: React.FC = () => {
   };
 
   const handleDelete = async (id: string) => {
-    const confirm = await fireConfirm(
-      'Hapus Anggaran',
-      'Apakah Anda yakin ingin menghapus anggaran kategori ini?'
-    );
+    const confirm = await fireConfirm('Hapus Anggaran', 'Apakah Anda yakin ingin menghapus batas anggaran ini?');
     if (confirm) {
       try {
         await deleteBudget(id);
@@ -105,132 +93,162 @@ export const Budgets: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-50 m-0">Anggaran Bulanan</h1>
-          <p className="text-xs text-zinc-400 dark:text-zinc-500 mt-1">
-            Periode: {monthNames[currentMonth]} {currentYear} • Kontrol pengeluaran kategori bulanan Anda
-          </p>
+          <h1 className="text-xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100 m-0">Batas Anggaran Bulanan</h1>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 m-0">Kendalikan pengeluaran tiap kategori agar tetap sesuai dengan target finansial</p>
         </div>
-        <button
-          onClick={openAddModal}
-          disabled={expenseCategories.length === 0}
-          className="flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 active:scale-[0.98] transition-all disabled:opacity-50"
-        >
-          <Icon name="Plus" size={18} weight="bold" />
-          <span>Atur Anggaran</span>
-        </button>
+
+        <div className="flex items-center gap-2 self-start sm:self-auto">
+          {/* Month / Year Filter */}
+          <div className="flex items-center gap-1 rounded-xl border border-zinc-200 bg-white p-1 dark:border-zinc-800 dark:bg-zinc-900 shadow-2xs">
+            <select
+              value={selectedMonth}
+              onChange={e => setSelectedMonth(Number(e.target.value))}
+              aria-label="Pilih Bulan"
+              className="bg-transparent px-2 py-1 text-xs font-semibold text-zinc-700 outline-none dark:text-zinc-300 cursor-pointer"
+            >
+              {monthNames.map((m, idx) => (
+                <option key={idx} value={idx}>{m}</option>
+              ))}
+            </select>
+            <select
+              value={selectedYear}
+              onChange={e => setSelectedYear(Number(e.target.value))}
+              aria-label="Pilih Tahun"
+              className="bg-transparent px-2 py-1 text-xs font-semibold text-zinc-700 outline-none dark:text-zinc-300 cursor-pointer border-l border-zinc-200 dark:border-zinc-800"
+            >
+              {[2024, 2025, 2026, 2027].map(y => (
+                <option key={y} value={y}>{y}</option>
+              ))}
+            </select>
+          </div>
+
+          <button
+            onClick={openAddModal}
+            className="flex items-center gap-1.5 rounded-xl bg-brand-500 px-4 py-2 text-xs font-bold text-white hover:bg-brand-600 active:scale-95 transition-all shadow-xs"
+          >
+            <Icon name="Plus" size={16} weight="bold" />
+            <span>Buat Anggaran</span>
+          </button>
+        </div>
       </div>
 
-      {/* Grid: Budgets list */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        {monthlyBudgets.length > 0 ? (
-          monthlyBudgets.map(b => {
+      {/* Grid: Budgets */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {activeBudgets.length > 0 ? (
+          activeBudgets.map(b => {
             const cat = categories.find(c => c.id === b.category_id);
             if (!cat) return null;
 
             const spent = categoryExpenses[b.category_id] || 0;
-            const remaining = Math.max(0, b.limit_amount - spent);
             const percent = Math.min(100, Math.round((spent / b.limit_amount) * 100));
-
-            // Status checks
-            let statusLabel = 'Aman';
-            let colorClass = 'bg-emerald-500';
-            let badgeClass = 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400';
-
-            if (spent >= b.limit_amount) {
-              statusLabel = 'Melebihi Batas';
-              colorClass = 'bg-rose-500';
-              badgeClass = 'bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-400';
-            } else if (spent >= b.limit_amount * 0.8) {
-              statusLabel = 'Hampir Habis';
-              colorClass = 'bg-amber-500';
-              badgeClass = 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400';
-            }
+            const isOver = spent >= b.limit_amount;
+            const isWarning = spent >= b.limit_amount * 0.8 && !isOver;
 
             return (
               <div
                 key={b.id}
-                className="group relative rounded-2xl border border-zinc-200/50 bg-white p-5 shadow-sm dark:border-zinc-800/50 dark:bg-zinc-900"
+                className="group relative rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-xs transition-all hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-700"
               >
                 {/* Actions */}
                 <div className="absolute right-4 top-4 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                   <button
                     onClick={() => openEditModal(b)}
-                    className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800"
-                    title="Ubah Anggaran"
+                    className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+                    title="Edit Anggaran"
+                    aria-label="Edit Anggaran"
                   >
                     <Icon name="Pencil" size={15} />
                   </button>
                   <button
                     onClick={() => handleDelete(b.id)}
-                    className="rounded-lg p-1.5 text-zinc-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/20"
+                    className="rounded-lg p-1.5 text-zinc-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/30 dark:hover:text-rose-400"
                     title="Hapus Anggaran"
+                    aria-label="Hapus Anggaran"
                   >
                     <Icon name="Trash" size={15} />
                   </button>
                 </div>
 
-                {/* Category Header */}
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className={`flex h-9 w-9 items-center justify-center rounded-xl text-white ${cat.color}`}>
-                      <Icon name={cat.icon} size={18} weight="fill" />
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-semibold text-zinc-800 dark:text-zinc-200 m-0">{cat.name}</h3>
-                      <span className="text-[10px] text-zinc-400 dark:text-zinc-500">Anggaran Kategori</span>
-                    </div>
+                <div className="flex items-center gap-3">
+                  <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white ${cat.color} shadow-2xs`}>
+                    <Icon name={cat.icon} size={20} weight="fill" />
                   </div>
-                  <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${badgeClass}`}>
-                    {statusLabel}
-                  </span>
+                  <div>
+                    <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 m-0">
+                      {cat.name}
+                    </h3>
+                    <span className="text-[11px] font-medium text-zinc-400 dark:text-zinc-500">
+                      {monthNames[b.month]} {b.year}
+                    </span>
+                  </div>
                 </div>
 
-                {/* Progress bar */}
-                <div className="mt-5 space-y-1.5">
-                  <div className="flex justify-between text-xs text-zinc-500">
-                    <span>Terpakai: {percent}%</span>
-                    <span>Sisa: {formatCurrency(remaining, settings.currency)}</span>
+                <div className="mt-5 space-y-2">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold text-zinc-500 dark:text-zinc-400">Terpakai</span>
+                    <span className="font-bold text-zinc-900 dark:text-zinc-100">
+                      {formatCurrency(spent, settings.currency)} <span className="text-zinc-400 font-normal">/ {formatCurrency(b.limit_amount, settings.currency)}</span>
+                    </span>
                   </div>
-                  <div className="h-2 w-full rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
+
+                  {/* Progress Bar */}
+                  <div className="h-2.5 w-full rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
                     <div
-                      className={`h-full ${colorClass} rounded-full transition-all duration-500`}
+                      className={`h-full rounded-full transition-all duration-300 ${
+                        isOver
+                          ? 'bg-rose-500'
+                          : isWarning
+                          ? 'bg-amber-500'
+                          : 'bg-brand-500'
+                      }`}
                       style={{ width: `${percent}%` }}
                     />
                   </div>
+
+                  <div className="flex items-center justify-between text-[11px] pt-1">
+                    <span className={`font-bold ${isOver ? 'text-rose-600 dark:text-rose-400' : isWarning ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
+                      {percent}% Terpakai
+                    </span>
+                    <span className="text-zinc-400 dark:text-zinc-500">
+                      Sisa: {formatCurrency(Math.max(0, b.limit_amount - spent), settings.currency)}
+                    </span>
+                  </div>
                 </div>
 
-                {/* Detailed Amounts */}
-                <div className="mt-4 flex justify-between border-t border-zinc-100 pt-3 text-xs text-zinc-500 dark:border-zinc-800">
-                  <span>Realisasi: {formatCurrency(spent, settings.currency)}</span>
-                  <span className="font-bold text-zinc-700 dark:text-zinc-300">
-                    Batas: {formatCurrency(b.limit_amount, settings.currency)}
-                  </span>
-                </div>
+                {isOver && (
+                  <div className="mt-3.5 flex items-center gap-1.5 rounded-xl bg-rose-50 px-3 py-1.5 text-[11px] font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-400 border border-rose-200/60 dark:border-rose-900/40">
+                    <Icon name="Warning" size={14} weight="bold" />
+                    <span>Melebihi batas anggaran yang ditentukan!</span>
+                  </div>
+                )}
               </div>
             );
           })
         ) : (
-          <div className="col-span-2 rounded-2xl border border-zinc-200/50 bg-white p-12 text-center text-zinc-400 dark:border-zinc-800/50 dark:bg-zinc-900 dark:text-zinc-500">
-            <Icon name="Info" size={36} className="mx-auto mb-2 opacity-50" />
-            <h3 className="text-sm font-bold text-zinc-800 dark:text-zinc-200 m-0">Belum Ada Anggaran</h3>
-            <p className="text-xs mt-1">Anda belum membuat anggaran belanja bulanan untuk periode ini.</p>
+          <div className="col-span-full rounded-2xl border border-dashed border-zinc-200 py-16 text-center text-zinc-400 dark:border-zinc-800 dark:text-zinc-500 bg-white/50 dark:bg-zinc-900/50">
+            <Icon name="ChartPie" size={36} className="mx-auto mb-2 opacity-40" />
+            <h3 className="text-xs font-bold text-zinc-700 dark:text-zinc-300 m-0">Belum ada anggaran untuk bulan ini</h3>
+            <p className="text-xs text-zinc-400 dark:text-zinc-500 mt-1 max-w-sm mx-auto">
+              Buat target pengeluaran bulanan Anda untuk memantau sisa saldo dengan aman.
+            </p>
           </div>
         )}
       </div>
 
       {/* Modal Add / Edit */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/20 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-zinc-200/50 bg-white p-6 shadow-xl dark:border-zinc-800/50 dark:bg-zinc-900">
-            <div className="mb-6 flex items-center justify-between">
-              <h3 className="text-base font-bold text-zinc-900 dark:text-zinc-50">
-                Atur Anggaran Kategori
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/40 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-6 shadow-2xl dark:border-zinc-800 dark:bg-zinc-900 animate-fade-in">
+            <div className="mb-5 flex items-center justify-between">
+              <h3 className="text-base font-bold text-zinc-900 dark:text-zinc-100 m-0">
+                {editingBudget ? 'Ubah Batas Anggaran' : 'Buat Anggaran Baru'}
               </h3>
               <button
                 onClick={() => setIsModalOpen(false)}
                 className="rounded-lg p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800"
+                aria-label="Tutup modal"
               >
                 <Icon name="X" size={18} />
               </button>
@@ -238,47 +256,55 @@ export const Budgets: React.FC = () => {
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-zinc-600 dark:text-zinc-400">Pilih Kategori Belanja</label>
+                <label htmlFor="b-category" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Pilih Kategori Pengeluaran</label>
                 <select
+                  id="b-category"
                   required
-                  value={selectedCategoryId}
-                  onChange={e => setSelectedCategoryId(e.target.value)}
-                  className="w-full rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm text-zinc-900 outline-none focus:border-brand-500 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-50"
+                  value={categoryId}
+                  onChange={e => setCategoryId(e.target.value)}
+                  className="w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-xs text-zinc-900 outline-none focus:border-brand-500 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100"
                 >
-                  {expenseCategories.map(c => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
+                  {categories
+                    .filter(c => c.type === 'expense')
+                    .map(c => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
                 </select>
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-zinc-600 dark:text-zinc-400">Batas Anggaran ({settings.currency})</label>
+                <label htmlFor="b-limit" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Batas Maksimal Pengeluaran ({settings.currency})</label>
                 <input
+                  id="b-limit"
                   type="number"
                   required
-                  min="1"
+                  min="1000"
                   value={limitAmount}
                   onChange={e => setLimitAmount(Number(e.target.value))}
-                  placeholder="0"
-                  className="w-full rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm text-zinc-900 outline-none placeholder:text-zinc-400 focus:border-brand-500 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-50 font-bold"
+                  placeholder="Contoh: 1500000"
+                  className="w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-xs text-zinc-900 outline-none placeholder:text-zinc-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/10 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100 font-bold"
                 />
+              </div>
+
+              <div className="rounded-xl bg-zinc-50 p-3 text-xs text-zinc-500 dark:bg-zinc-950 dark:text-zinc-400 border border-zinc-100 dark:border-zinc-800">
+                Anggaran ini dibuat untuk periode <span className="font-bold text-zinc-800 dark:text-zinc-200">{monthNames[selectedMonth]} {selectedYear}</span>.
               </div>
 
               <div className="mt-6 flex justify-end gap-2 border-t border-zinc-100 pt-4 dark:border-zinc-800">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="rounded-xl border border-zinc-200 px-4 py-2.5 text-sm font-semibold text-zinc-600 hover:bg-zinc-50 dark:border-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-800"
+                  className="rounded-xl border border-zinc-200 px-4 py-2.5 text-xs font-semibold text-zinc-600 hover:bg-zinc-50 dark:border-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-800"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  className="rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 active:scale-[0.98] transition-all"
+                  className="rounded-xl bg-brand-500 px-5 py-2.5 text-xs font-bold text-white hover:bg-brand-600 active:scale-95 transition-all shadow-xs"
                 >
-                  Simpan Anggaran
+                  {editingBudget ? 'Simpan' : 'Buat Anggaran'}
                 </button>
               </div>
             </form>

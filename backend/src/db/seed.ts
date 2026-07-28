@@ -26,56 +26,61 @@ const currentDate = new Date();
 const currentYear = currentDate.getFullYear();
 const currentMonth = currentDate.getMonth();
 
-const dateForDay = (day: number) => {
-  const date = new Date(currentYear, currentMonth, day);
+// Generate YYYY-MM-DD for relative offset days
+const dateForOffset = (daysAgo: number) => {
+  const date = new Date(currentDate);
+  date.setDate(date.getDate() - daysAgo);
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const dateDay = String(date.getDate()).padStart(2, "0");
   return `${year}-${month}-${dateDay}`;
 };
 
-const seed = async () => {
-  console.log("Seeding demo data...");
+const populateUserData = async (userId: string) => {
+  // Clear old transactions, budgets, categories, wallets for this user to avoid duplicate primary keys
+  await db.delete(transactions).where(eq(transactions.userId, userId));
+  await db.delete(budgets).where(eq(budgets.userId, userId));
+  await db.delete(categories).where(eq(categories.userId, userId));
+  await db.delete(wallets).where(eq(wallets.userId, userId));
 
-  await resetDemoUser();
-  const userId = await createDemoUser();
-
+  // 1. Insert Wallets
   const walletList = [
     {
       id: crypto.randomUUID(),
       userId,
       name: "Cash Harian",
       type: "cash",
-      initialBalance: 750_000,
+      initialBalance: 1_200_000,
     },
     {
       id: crypto.randomUUID(),
       userId,
-      name: "Bank BCA",
+      name: "Bank BCA Utama",
       type: "bank",
-      initialBalance: 4_500_000,
+      initialBalance: 12_500_000,
     },
     {
       id: crypto.randomUUID(),
       userId,
-      name: "GoPay",
+      name: "GoPay / E-Wallet",
       type: "e-wallet",
-      initialBalance: 300_000,
+      initialBalance: 850_000,
     },
     {
       id: crypto.randomUUID(),
       userId,
       name: "Tabungan Masa Depan",
       type: "savings",
-      initialBalance: 7_000_000,
+      initialBalance: 25_000_000,
     },
   ];
 
   await db.insert(wallets).values(walletList);
+  const walletMap = Object.fromEntries(walletList.map((item) => [item.name, item]));
 
-  const wallet = Object.fromEntries(walletList.map((item) => [item.name, item]));
-
+  // 2. Insert Categories
   const categoryList = [
+    // Income Categories
     {
       id: crypto.randomUUID(),
       userId,
@@ -87,7 +92,7 @@ const seed = async () => {
     {
       id: crypto.randomUUID(),
       userId,
-      name: "Freelance",
+      name: "Freelance & Side Project",
       type: "income",
       icon: "Laptop",
       color: "bg-teal-500",
@@ -95,7 +100,7 @@ const seed = async () => {
     {
       id: crypto.randomUUID(),
       userId,
-      name: "Bonus",
+      name: "Bonus & Tunjangan",
       type: "income",
       icon: "Gift",
       color: "bg-indigo-500",
@@ -103,7 +108,17 @@ const seed = async () => {
     {
       id: crypto.randomUUID(),
       userId,
-      name: "Makanan",
+      name: "Investasi & Dividen",
+      type: "income",
+      icon: "TrendUp",
+      color: "bg-cyan-500",
+    },
+
+    // Expense Categories
+    {
+      id: crypto.randomUUID(),
+      userId,
+      name: "Makanan & Minuman",
       type: "expense",
       icon: "CookingPot",
       color: "bg-rose-500",
@@ -111,7 +126,7 @@ const seed = async () => {
     {
       id: crypto.randomUUID(),
       userId,
-      name: "Transportasi",
+      name: "Transportasi & Bensin",
       type: "expense",
       icon: "Car",
       color: "bg-amber-500",
@@ -127,7 +142,7 @@ const seed = async () => {
     {
       id: crypto.randomUUID(),
       userId,
-      name: "Tagihan",
+      name: "Tagihan & Utilities",
       type: "expense",
       icon: "Lightning",
       color: "bg-blue-500",
@@ -135,7 +150,7 @@ const seed = async () => {
     {
       id: crypto.randomUUID(),
       userId,
-      name: "Hiburan",
+      name: "Hiburan & Rekreasi",
       type: "expense",
       icon: "Ticket",
       color: "bg-violet-500",
@@ -143,233 +158,392 @@ const seed = async () => {
     {
       id: crypto.randomUUID(),
       userId,
-      name: "Pendidikan",
+      name: "Kesehatan & Fitness",
+      type: "expense",
+      icon: "Heart",
+      color: "bg-purple-500",
+    },
+    {
+      id: crypto.randomUUID(),
+      userId,
+      name: "Pendidikan & Buku",
       type: "expense",
       icon: "BookOpen",
-      color: "bg-purple-500",
+      color: "bg-indigo-600",
     },
   ];
 
   await db.insert(categories).values(categoryList);
+  const catMap = Object.fromEntries(categoryList.map((item) => [item.name, item]));
 
-  const category = Object.fromEntries(categoryList.map((item) => [item.name, item]));
+  // 3. Insert Rich Transactions over the past 30 days
+  const txList = [
+    // Income Transactions
+    {
+      userId,
+      walletId: walletMap["Bank BCA Utama"].id,
+      categoryId: catMap["Gaji Bulanan"].id,
+      type: "income",
+      amount: 12_500_000,
+      description: "Gaji Pokok Bulan Ini",
+      transactionDate: dateForOffset(28),
+    },
+    {
+      userId,
+      walletId: walletMap["Bank BCA Utama"].id,
+      categoryId: catMap["Freelance & Side Project"].id,
+      type: "income",
+      amount: 3_800_000,
+      description: "Pembayaran Project Web App React",
+      transactionDate: dateForOffset(20),
+    },
+    {
+      userId,
+      walletId: walletMap["Bank BCA Utama"].id,
+      categoryId: catMap["Bonus & Tunjangan"].id,
+      type: "income",
+      amount: 1_500_000,
+      description: "Bonus Kinerja Kuartal",
+      transactionDate: dateForOffset(14),
+    },
+    {
+      userId,
+      walletId: walletMap["Bank BCA Utama"].id,
+      categoryId: catMap["Investasi & Dividen"].id,
+      type: "income",
+      amount: 750_000,
+      description: "Dividen Saham & Reksadana",
+      transactionDate: dateForOffset(7),
+    },
 
-  await db.insert(transactions).values([
+    // Transfers
     {
       userId,
-      walletId: wallet["Bank BCA"].id,
-      categoryId: category["Gaji Bulanan"].id,
-      type: "income",
-      amount: 8_500_000,
-      description: "Gaji pokok bulan ini",
-      transactionDate: dateForDay(1),
-    },
-    {
-      userId,
-      walletId: wallet["Bank BCA"].id,
-      categoryId: category["Tagihan"].id,
-      type: "expense",
-      amount: 1_150_000,
-      description: "Listrik, air, internet, dan langganan",
-      transactionDate: dateForDay(2),
-    },
-    {
-      userId,
-      walletId: wallet["Bank BCA"].id,
-      toWalletId: wallet["GoPay"].id,
+      walletId: walletMap["Bank BCA Utama"].id,
+      toWalletId: walletMap["Tabungan Masa Depan"].id,
       type: "transfer",
-      amount: 650_000,
-      description: "Top up GoPay untuk transport dan makan",
-      transactionDate: dateForDay(3),
+      amount: 3_500_000,
+      description: "Alokasi Pos Tabungan Bulanan",
+      transactionDate: dateForOffset(27),
     },
     {
       userId,
-      walletId: wallet["GoPay"].id,
-      categoryId: category["Transportasi"].id,
-      type: "expense",
-      amount: 185_000,
-      description: "MRT, ojek online, dan parkir",
-      transactionDate: dateForDay(4),
-    },
-    {
-      userId,
-      walletId: wallet["Cash Harian"].id,
-      categoryId: category["Makanan"].id,
-      type: "expense",
-      amount: 265_000,
-      description: "Makan siang dan kopi beberapa hari",
-      transactionDate: dateForDay(5),
-    },
-    {
-      userId,
-      walletId: wallet["Bank BCA"].id,
-      categoryId: category["Belanja Bulanan"].id,
-      type: "expense",
-      amount: 1_450_000,
-      description: "Belanja kebutuhan rumah bulanan",
-      transactionDate: dateForDay(7),
-    },
-    {
-      userId,
-      walletId: wallet["Bank BCA"].id,
-      categoryId: category["Freelance"].id,
-      type: "income",
-      amount: 2_250_000,
-      description: "Pembayaran project landing page",
-      transactionDate: dateForDay(9),
-    },
-    {
-      userId,
-      walletId: wallet["GoPay"].id,
-      categoryId: category["Makanan"].id,
-      type: "expense",
-      amount: 320_000,
-      description: "Makan malam dan delivery",
-      transactionDate: dateForDay(10),
-    },
-    {
-      userId,
-      walletId: wallet["Bank BCA"].id,
-      toWalletId: wallet["Tabungan Masa Depan"].id,
+      walletId: walletMap["Bank BCA Utama"].id,
+      toWalletId: walletMap["GoPay / E-Wallet"].id,
       type: "transfer",
-      amount: 1_750_000,
-      description: "Setoran tabungan awal bulan",
-      transactionDate: dateForDay(11),
+      amount: 1_200_000,
+      description: "Topup saldo e-wallet kebutuhan harian",
+      transactionDate: dateForOffset(25),
     },
     {
       userId,
-      walletId: wallet["Cash Harian"].id,
-      categoryId: category["Hiburan"].id,
-      type: "expense",
-      amount: 420_000,
-      description: "Bioskop dan makan akhir pekan",
-      transactionDate: dateForDay(13),
-    },
-    {
-      userId,
-      walletId: wallet["Bank BCA"].id,
-      categoryId: category["Pendidikan"].id,
-      type: "expense",
-      amount: 650_000,
-      description: "Kursus online dan buku",
-      transactionDate: dateForDay(15),
-    },
-    {
-      userId,
-      walletId: wallet["Bank BCA"].id,
-      categoryId: category["Bonus"].id,
-      type: "income",
+      walletId: walletMap["Bank BCA Utama"].id,
+      toWalletId: walletMap["Cash Harian"].id,
+      type: "transfer",
       amount: 1_000_000,
-      description: "Bonus performa kecil",
-      transactionDate: dateForDay(17),
+      description: "Tarik Tunai di ATM BCA",
+      transactionDate: dateForOffset(22),
     },
+
+    // Expense Transactions across days
     {
       userId,
-      walletId: wallet["GoPay"].id,
-      categoryId: category["Transportasi"].id,
+      walletId: walletMap["Bank BCA Utama"].id,
+      categoryId: catMap["Tagihan & Utilities"].id,
       type: "expense",
-      amount: 240_000,
-      description: "Transport minggu kedua",
-      transactionDate: dateForDay(18),
+      amount: 1_850_000,
+      description: "Bayar Listrik PLN, Wi-Fi Indihome, & Air PDAM",
+      transactionDate: dateForOffset(26),
     },
     {
       userId,
-      walletId: wallet["Bank BCA"].id,
-      categoryId: category["Makanan"].id,
+      walletId: walletMap["Bank BCA Utama"].id,
+      categoryId: catMap["Belanja Bulanan"].id,
       type: "expense",
-      amount: 530_000,
-      description: "Groceries tambahan dan makan keluarga",
-      transactionDate: dateForDay(20),
+      amount: 2_450_000,
+      description: "Belanja Sembako & Supermarket",
+      transactionDate: dateForOffset(24),
     },
     {
       userId,
-      walletId: wallet["Bank BCA"].id,
-      categoryId: category["Hiburan"].id,
+      walletId: walletMap["GoPay / E-Wallet"].id,
+      categoryId: catMap["Makanan & Minuman"].id,
+      type: "expense",
+      amount: 125_000,
+      description: "Makan Siang Resto Rice Bowl",
+      transactionDate: dateForOffset(23),
+    },
+    {
+      userId,
+      walletId: walletMap["GoPay / E-Wallet"].id,
+      categoryId: catMap["Transportasi & Bensin"].id,
+      type: "expense",
+      amount: 85_000,
+      description: "Ojek Online GoRide ke Kantor",
+      transactionDate: dateForOffset(22),
+    },
+    {
+      userId,
+      walletId: walletMap["Cash Harian"].id,
+      categoryId: catMap["Makanan & Minuman"].id,
+      type: "expense",
+      amount: 45_000,
+      description: "Kopi & Snack Pagi",
+      transactionDate: dateForOffset(21),
+    },
+    {
+      userId,
+      walletId: walletMap["Bank BCA Utama"].id,
+      categoryId: catMap["Kesehatan & Fitness"].id,
+      type: "expense",
+      amount: 450_000,
+      description: "Membership Gym Bulanan & Vitamin",
+      transactionDate: dateForOffset(19),
+    },
+    {
+      userId,
+      walletId: walletMap["GoPay / E-Wallet"].id,
+      categoryId: catMap["Makanan & Minuman"].id,
+      type: "expense",
+      amount: 210_000,
+      description: "Makan Malam Bersama Teman Kerja",
+      transactionDate: dateForOffset(18),
+    },
+    {
+      userId,
+      walletId: walletMap["Bank BCA Utama"].id,
+      categoryId: catMap["Pendidikan & Buku"].id,
       type: "expense",
       amount: 350_000,
-      description: "Streaming, game, dan rekreasi ringan",
-      transactionDate: dateForDay(22),
+      description: "Buku Pemrograman & Langganan E-Learning",
+      transactionDate: dateForOffset(17),
     },
     {
       userId,
-      walletId: wallet["Bank BCA"].id,
-      categoryId: category["Belanja Bulanan"].id,
+      walletId: walletMap["Cash Harian"].id,
+      categoryId: catMap["Transportasi & Bensin"].id,
       type: "expense",
-      amount: 780_000,
-      description: "Perlengkapan rumah dan toiletries",
-      transactionDate: dateForDay(24),
+      amount: 150_000,
+      description: "Isi Bensin Pertamax Full Tank",
+      transactionDate: dateForOffset(16),
     },
     {
       userId,
-      walletId: wallet["Bank BCA"].id,
-      categoryId: category["Freelance"].id,
-      type: "income",
-      amount: 1_300_000,
-      description: "Retainer maintenance website",
-      transactionDate: dateForDay(25),
-    },
-    {
-      userId,
-      walletId: wallet["Cash Harian"].id,
-      categoryId: category["Makanan"].id,
+      walletId: walletMap["Bank BCA Utama"].id,
+      categoryId: catMap["Hiburan & Rekreasi"].id,
       type: "expense",
-      amount: 410_000,
-      description: "Pengeluaran makan akhir bulan",
-      transactionDate: dateForDay(27),
+      amount: 680_000,
+      description: "Tiket Konser & Bioskop XXI",
+      transactionDate: dateForOffset(15),
     },
-  ]);
+    {
+      userId,
+      walletId: walletMap["GoPay / E-Wallet"].id,
+      categoryId: catMap["Makanan & Minuman"].id,
+      type: "expense",
+      amount: 165_000,
+      description: "Order Food Delivery GoFood",
+      transactionDate: dateForOffset(13),
+    },
+    {
+      userId,
+      walletId: walletMap["Cash Harian"].id,
+      categoryId: catMap["Makanan & Minuman"].id,
+      type: "expense",
+      amount: 80_000,
+      description: "Makan Siang Warteg & Jus",
+      transactionDate: dateForOffset(12),
+    },
+    {
+      userId,
+      walletId: walletMap["Bank BCA Utama"].id,
+      categoryId: catMap["Belanja Bulanan"].id,
+      type: "expense",
+      amount: 620_000,
+      description: "Beli Perlengkapan Mandi & Laundry",
+      transactionDate: dateForOffset(11),
+    },
+    {
+      userId,
+      walletId: walletMap["GoPay / E-Wallet"].id,
+      categoryId: catMap["Transportasi & Bensin"].id,
+      type: "expense",
+      amount: 110_000,
+      description: "Topup E-Toll KRL & Jalan Tol",
+      transactionDate: dateForOffset(10),
+    },
+    {
+      userId,
+      walletId: walletMap["Cash Harian"].id,
+      categoryId: catMap["Makanan & Minuman"].id,
+      type: "expense",
+      amount: 135_000,
+      description: "Makan Malam Seafood",
+      transactionDate: dateForOffset(9),
+    },
+    {
+      userId,
+      walletId: walletMap["GoPay / E-Wallet"].id,
+      categoryId: catMap["Hiburan & Rekreasi"].id,
+      type: "expense",
+      amount: 199_000,
+      description: "Langganan Netflix & Spotify Premium",
+      transactionDate: dateForOffset(8),
+    },
+    {
+      userId,
+      walletId: walletMap["Cash Harian"].id,
+      categoryId: catMap["Makanan & Minuman"].id,
+      type: "expense",
+      amount: 95_000,
+      description: "Kopi Kekinian & Roti",
+      transactionDate: dateForOffset(6),
+    },
+    {
+      userId,
+      walletId: walletMap["Bank BCA Utama"].id,
+      categoryId: catMap["Kesehatan & Fitness"].id,
+      type: "expense",
+      amount: 280_000,
+      description: "Beli Obat & Suplemen Kesehatan",
+      transactionDate: dateForOffset(5),
+    },
+    {
+      userId,
+      walletId: walletMap["GoPay / E-Wallet"].id,
+      categoryId: catMap["Makanan & Minuman"].id,
+      type: "expense",
+      amount: 175_000,
+      description: "Makan Siang Steak & Minuman",
+      transactionDate: dateForOffset(4),
+    },
+    {
+      userId,
+      walletId: walletMap["Cash Harian"].id,
+      categoryId: catMap["Transportasi & Bensin"].id,
+      type: "expense",
+      amount: 50_000,
+      description: "Parkir & Serba-serbi",
+      transactionDate: dateForOffset(3),
+    },
+    {
+      userId,
+      walletId: walletMap["GoPay / E-Wallet"].id,
+      categoryId: catMap["Makanan & Minuman"].id,
+      type: "expense",
+      amount: 140_000,
+      description: "Snack & Boba Milk Tea",
+      transactionDate: dateForOffset(2),
+    },
+    {
+      userId,
+      walletId: walletMap["Bank BCA Utama"].id,
+      categoryId: catMap["Belanja Bulanan"].id,
+      type: "expense",
+      amount: 320_000,
+      description: "Beli Buah-buahan Segar & Sayur",
+      transactionDate: dateForOffset(1),
+    },
+    {
+      userId,
+      walletId: walletMap["Cash Harian"].id,
+      categoryId: catMap["Makanan & Minuman"].id,
+      type: "expense",
+      amount: 65_000,
+      description: "Makan Siang Hari Ini",
+      transactionDate: dateForOffset(0),
+    },
+  ];
 
+  await db.insert(transactions).values(txList);
+
+  // 4. Insert Budgets with realistic percentage progress
   await db.insert(budgets).values([
     {
       userId,
-      categoryId: category["Makanan"].id,
+      categoryId: catMap["Makanan & Minuman"].id,
       month: currentMonth,
       year: currentYear,
-      limitAmount: 1_750_000,
+      limitAmount: 2_500_000,
     },
     {
       userId,
-      categoryId: category["Transportasi"].id,
+      categoryId: catMap["Belanja Bulanan"].id,
       month: currentMonth,
       year: currentYear,
-      limitAmount: 600_000,
+      limitAmount: 4_000_000,
     },
     {
       userId,
-      categoryId: category["Belanja Bulanan"].id,
-      month: currentMonth,
-      year: currentYear,
-      limitAmount: 2_400_000,
-    },
-    {
-      userId,
-      categoryId: category["Hiburan"].id,
-      month: currentMonth,
-      year: currentYear,
-      limitAmount: 900_000,
-    },
-    {
-      userId,
-      categoryId: category["Pendidikan"].id,
+      categoryId: catMap["Transportasi & Bensin"].id,
       month: currentMonth,
       year: currentYear,
       limitAmount: 800_000,
     },
+    {
+      userId,
+      categoryId: catMap["Tagihan & Utilities"].id,
+      month: currentMonth,
+      year: currentYear,
+      limitAmount: 2_000_000,
+    },
+    {
+      userId,
+      categoryId: catMap["Hiburan & Rekreasi"].id,
+      month: currentMonth,
+      year: currentYear,
+      limitAmount: 1_000_000,
+    },
+    {
+      userId,
+      categoryId: catMap["Kesehatan & Fitness"].id,
+      month: currentMonth,
+      year: currentYear,
+      limitAmount: 900_000,
+    },
   ]);
 
-  await db.insert(userSettings).values({
-    id: crypto.randomUUID(),
-    userId,
-    currency: "IDR",
-    budgetCycleStart: 1,
-  });
+  // 5. Ensure UserSettings exists
+  const [existingSettings] = await db
+    .select({ id: userSettings.id })
+    .from(userSettings)
+    .where(eq(userSettings.userId, userId))
+    .limit(1);
 
-  console.log("Seed complete.");
-  console.log(`Email: ${demoUser.email}`);
-  console.log(`Password: ${demoUser.password}`);
-  console.log("Income bulan ini: 13.050.000");
-  console.log("Expense bulan ini: 6.750.000");
-  console.log("Transfer dibuat untuk menghidupkan saldo antar dompet.");
+  if (!existingSettings) {
+    await db.insert(userSettings).values({
+      id: crypto.randomUUID(),
+      userId,
+      currency: "IDR",
+      budgetCycleStart: 1,
+    });
+  }
+};
+
+const seed = async () => {
+  console.log("Seeding rich demo data into MySQL database...");
+
+  // 1. Seed demo user ilham@keuanganku.com
+  await resetDemoUser();
+  const demoUserId = await createDemoUser();
+  await populateUserData(demoUserId);
+
+  // 2. Also populate data for any other existing users in the database
+  const allUsers = await db.select({ id: user.id, email: user.email }).from(user);
+  for (const u of allUsers) {
+    if (u.id !== demoUserId) {
+      console.log(`Populating seed data for user: ${u.email}`);
+      await populateUserData(u.id);
+    }
+  }
+
+  console.log("\n==========================================");
+  console.log("SUCCESSFULLY SEEDED RICH DATA!");
+  console.log("==========================================");
+  console.log(`Demo Account Email: ${demoUser.email}`);
+  console.log(`Demo Account Password: ${demoUser.password}`);
+  console.log("All existing users in database have been populated with rich transactions, wallets, and budgets.");
+  console.log("==========================================\n");
 };
 
 const resetDemoUser = async () => {

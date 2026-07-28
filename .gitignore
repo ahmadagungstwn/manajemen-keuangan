@@ -1,18 +1,16 @@
-# Dependency directories
+# Dependencies
 node_modules/
 **/node_modules/
 
-# Production / Build outputs
+# Production Build Outputs
 dist/
 **/dist/
 build/
 **/build/
 .next/
 out/
-.agents/
-.agent/
 
-# Environment variables & secrets
+# Environment Variables & Secrets
 .env
 .env.local
 .env.development.local
@@ -21,8 +19,15 @@ out/
 **/.env
 **/.env.local
 **/.env.*.local
+frontend/.env
+backend/.env
 
-# Logs
+# Agents & Skills Lock
+.agents/
+.agent/
+skills-lock.json
+
+# Logs & Temporary Files
 logs/
 **/logs/
 *.log
@@ -32,16 +37,17 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-# Database & SQLite files (Backend specific)
+# Database & Storage
 *.db
 *.db-wal
 *.db-shm
 *.sqlite
-backend/data/*.db
-backend/data/*.db-wal
-backend/data/*.db-shm
+*.sql
+backend/data/
+uploads/
+exports/
 
-# Editor / IDE configurations
+# Editor & IDE Configurations
 .vscode/
 !.vscode/extensions.json
 .idea/
@@ -54,13 +60,13 @@ backend/data/*.db-shm
 .classpath
 .settings/
 
-# OS metadata
+# OS Metadata
 .DS_Store
 .DS_Store?
 ehthumbs.db
 Thumbs.db
 
-# Diagnostic & runtime files
+# Diagnostic & Runtime Files
 report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 pids
 *.pid

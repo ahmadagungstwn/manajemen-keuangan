@@ -5,38 +5,40 @@
   --color-brand-50: #f0fdfa;
   --color-brand-100: #ccfbf1;
   --color-brand-200: #99f6e4;
-  --color-brand-500: #1f665c; /* Dark Teal (mockup brand color) */
-  --color-brand-600: #174d45; /* Darker Teal */
-  --color-brand-700: #103530; /* Darkest Teal */
-  
+  --color-brand-300: #5eead4;
+  --color-brand-400: #2dd4bf;
+  --color-brand-500: #0f766e;
+  --color-brand-600: #0d9488;
+  --color-brand-700: #115e59;
+  --color-brand-800: #134e4a;
+  --color-brand-900: #042f2e;
+
+  --color-accent-300: #bef264;
+  --color-accent-400: #a3e635;
+  --color-accent-500: #84cc16;
+
   --font-sans: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
 @layer base {
   html, body {
-    @apply bg-zinc-50 text-zinc-900 antialiased font-sans scroll-smooth;
+    @apply bg-zinc-50 text-zinc-900 antialiased font-sans scroll-smooth selection:bg-brand-500 selection:text-white;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
-  /* Support explicit dark mode class */
   html.dark, body.dark {
-    @apply bg-zinc-950 text-zinc-50;
+    @apply bg-zinc-950 text-zinc-100;
   }
 }
 
-/* Custom Utilities for Premium Feel */
-.glass-panel {
-  background: rgba(255, 255, 255, 0.7);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(228, 228, 231, 0.5);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+/* Animations */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
-.dark .glass-panel {
-  background: rgba(24, 24, 27, 0.7);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(63, 63, 70, 0.5);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+.animate-fade-in {
+  animation: fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 /* Custom scrollbar */
@@ -52,17 +54,9 @@
   border-radius: 9999px;
 }
 .dark ::-webkit-scrollbar-thumb {
-  background: #3f3f46;
+  background: #27272a;
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #a1a1aa;
 }
 
-/* Custom Grid Background from user design */
-.grid-bg {
-  background-color: #f0fdfa;
-  background-image: 
-    linear-gradient(to right, rgba(31, 102, 92, 0.08) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(31, 102, 92, 0.08) 1px, transparent 1px);
-  background-size: 32px 32px;
-}

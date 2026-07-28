@@ -96,13 +96,13 @@ export const Wallets: React.FC = () => {
   const getWalletTypeLabel = (wType: string) => {
     switch (wType) {
       case 'cash':
-        return 'Cash';
+        return 'Uang Tunai (Cash)';
       case 'bank':
-        return 'Bank';
+        return 'Rekening Bank';
       case 'e-wallet':
-        return 'E-Wallet';
+        return 'Dompet Digital';
       case 'savings':
-        return 'Tabungan';
+        return 'Pos Tabungan';
       default:
         return 'Lainnya';
     }
@@ -111,16 +111,16 @@ export const Wallets: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Page Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-50 m-0">Dompet Keuangan</h1>
-          <p className="text-xs text-zinc-400 dark:text-zinc-500 mt-1">Kelola sumber dana, rekening bank, dan pos tabungan Anda</p>
+          <h1 className="text-xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100 m-0">Dompet Keuangan</h1>
+          <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 m-0">Kelola sumber dana, rekening bank, dan pos tabungan Anda</p>
         </div>
         <button
           onClick={openAddModal}
-          className="flex items-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 active:scale-[0.98] transition-all"
+          className="flex items-center gap-1.5 rounded-xl bg-brand-500 px-4 py-2.5 text-xs font-bold text-white hover:bg-brand-600 active:scale-95 transition-all shadow-xs self-start sm:self-auto"
         >
-          <Icon name="Plus" size={18} weight="bold" />
+          <Icon name="Plus" size={16} weight="bold" />
           <span>Tambah Dompet</span>
         </button>
       </div>
@@ -130,63 +130,65 @@ export const Wallets: React.FC = () => {
         {wallets.map(wallet => (
           <div
             key={wallet.id}
-            className={`group relative rounded-2xl border border-zinc-200/50 p-6 shadow-sm transition-all hover:-translate-y-0.5 dark:border-zinc-800/50 ${
+            className={`group relative rounded-2xl border border-zinc-200/80 p-5 shadow-xs transition-all hover:border-zinc-300 dark:border-zinc-800 dark:hover:border-zinc-700 ${
               wallet.is_active
                 ? 'bg-white dark:bg-zinc-900'
-                : 'bg-zinc-50/50 dark:bg-zinc-900/30 opacity-70'
+                : 'bg-zinc-50/60 dark:bg-zinc-900/40 opacity-75'
             }`}
           >
-            {/* Action Buttons (Hover visible) */}
+            {/* Action Buttons */}
             <div className="absolute right-4 top-4 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
               <button
                 onClick={() => openEditModal(wallet)}
                 className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
                 title="Edit Dompet"
+                aria-label="Edit Dompet"
               >
-                <Icon name="Pencil" size={16} />
+                <Icon name="Pencil" size={15} />
               </button>
               <button
                 onClick={() => handleDelete(wallet.id)}
-                className="rounded-lg p-1.5 text-zinc-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/20 dark:hover:text-rose-400"
+                className="rounded-lg p-1.5 text-zinc-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/30 dark:hover:text-rose-400"
                 title="Hapus Dompet"
+                aria-label="Hapus Dompet"
               >
-                <Icon name="Trash" size={16} />
+                <Icon name="Trash" size={15} />
               </button>
             </div>
 
             <div className="flex items-center gap-3">
-              <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${
-                wallet.type === 'savings' ? 'bg-indigo-50 text-indigo-600 dark:bg-indigo-950/20 dark:text-indigo-400' :
-                wallet.type === 'bank' ? 'bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-500' :
-                wallet.type === 'e-wallet' ? 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-500' :
-                'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-500'
+              <div className={`flex h-10 w-10 items-center justify-center rounded-xl shrink-0 ${
+                wallet.type === 'savings' ? 'bg-indigo-50 text-indigo-600 dark:bg-indigo-950/40 dark:text-indigo-400 border border-indigo-200/50 dark:border-indigo-900/40' :
+                wallet.type === 'bank' ? 'bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400 border border-blue-200/50 dark:border-blue-900/40' :
+                wallet.type === 'e-wallet' ? 'bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400 border border-amber-200/50 dark:border-amber-900/40' :
+                'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200/50 dark:border-emerald-900/40'
               }`}>
-                <Icon name={getWalletIcon(wallet.type)} size={22} weight="fill" />
+                <Icon name={getWalletIcon(wallet.type)} size={20} weight="fill" />
               </div>
-              <div>
-                <h3 className="text-sm font-semibold text-zinc-800 dark:text-zinc-200 m-0">
+              <div className="overflow-hidden">
+                <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 m-0 truncate">
                   {wallet.name}
                 </h3>
-                <span className="text-[10px] font-medium text-zinc-400 uppercase tracking-wider">
+                <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
                   {getWalletTypeLabel(wallet.type)}
                 </span>
               </div>
             </div>
 
-            <div className="mt-6">
-              <span className="text-xs text-zinc-400 dark:text-zinc-500">Saldo Saat Ini</span>
-              <h2 className="text-xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50 mt-1 mb-0">
+            <div className="mt-5">
+              <span className="text-[11px] font-medium text-zinc-400 dark:text-zinc-500 uppercase tracking-wider">Saldo Saat Ini</span>
+              <h2 className="text-xl font-bold tracking-tight text-zinc-900 dark:text-zinc-100 mt-0.5 mb-0">
                 {formatCurrency(wallet.current_balance, settings.currency)}
               </h2>
             </div>
 
             <div className="mt-4 flex items-center justify-between border-t border-zinc-100 pt-3 dark:border-zinc-800">
-              <span className="text-xs text-zinc-400 dark:text-zinc-500">
-                Saldo Awal: {formatCurrency(wallet.initial_balance, settings.currency)}
+              <span className="text-xs text-zinc-500 dark:text-zinc-400">
+                Awal: {formatCurrency(wallet.initial_balance, settings.currency)}
               </span>
-              <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+              <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
                 wallet.is_active
-                  ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400'
+                  ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900/50'
                   : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400'
               }`}>
                 {wallet.is_active ? 'Aktif' : 'Non-aktif'}
@@ -198,15 +200,16 @@ export const Wallets: React.FC = () => {
 
       {/* Modal Add / Edit */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/20 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-zinc-200/50 bg-white p-6 shadow-xl dark:border-zinc-800/50 dark:bg-zinc-900">
-            <div className="mb-6 flex items-center justify-between">
-              <h3 className="text-base font-bold text-zinc-900 dark:text-zinc-50">
-                {editingWallet ? 'Ubah Dompet' : 'Tambah Dompet Baru'}
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/40 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-6 shadow-2xl dark:border-zinc-800 dark:bg-zinc-900 animate-fade-in">
+            <div className="mb-5 flex items-center justify-between">
+              <h3 className="text-base font-bold text-zinc-900 dark:text-zinc-100 m-0">
+                {editingWallet ? 'Ubah Informasi Dompet' : 'Tambah Dompet Baru'}
               </h3>
               <button
                 onClick={() => setIsModalOpen(false)}
                 className="rounded-lg p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800"
+                aria-label="Tutup modal"
               >
                 <Icon name="X" size={18} />
               </button>
@@ -214,54 +217,57 @@ export const Wallets: React.FC = () => {
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-zinc-600 dark:text-zinc-400">Nama Dompet</label>
+                <label htmlFor="wallet-name" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Nama Dompet</label>
                 <input
+                  id="wallet-name"
                   type="text"
                   required
                   value={name}
                   onChange={e => setName(e.target.value)}
                   placeholder="Contoh: BCA Tabungan, Dompet Cash"
-                  className="w-full rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm text-zinc-900 outline-none transition-all placeholder:text-zinc-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/10 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-50"
+                  className="w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-xs text-zinc-900 outline-none transition-all placeholder:text-zinc-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/10 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-zinc-600 dark:text-zinc-400">Tipe Dompet</label>
+                <label htmlFor="wallet-type" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Tipe Dompet</label>
                 <select
+                  id="wallet-type"
                   value={type}
                   onChange={e => setType(e.target.value as WalletType)}
-                  className="w-full rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm text-zinc-900 outline-none transition-all focus:border-brand-500 focus:ring-2 focus:ring-brand-500/10 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-50"
+                  className="w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-xs text-zinc-900 outline-none transition-all focus:border-brand-500 focus:ring-2 focus:ring-brand-500/10 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100"
                 >
                   <option value="cash">Cash (Uang Tunai)</option>
                   <option value="bank">Bank (Rekening/Tabungan)</option>
-                  <option value="e-wallet">E-Wallet (GoPay, OVO, dll)</option>
+                  <option value="e-wallet">E-Wallet (GoPay, OVO, ShopeePay)</option>
                   <option value="savings">Pos Tabungan (Investasi/Masa Depan)</option>
                 </select>
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-zinc-600 dark:text-zinc-400">Saldo Awal ({settings.currency})</label>
+                <label htmlFor="wallet-initial" className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Saldo Awal ({settings.currency})</label>
                 <input
+                  id="wallet-initial"
                   type="number"
                   required
                   min="0"
                   value={initialBalance}
                   onChange={e => setInitialBalance(Number(e.target.value))}
                   placeholder="0"
-                  className="w-full rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm text-zinc-900 outline-none transition-all placeholder:text-zinc-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/10 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-50"
+                  className="w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-xs text-zinc-900 outline-none transition-all placeholder:text-zinc-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/10 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100"
                 />
               </div>
 
-              <div className="flex items-center gap-2 py-2">
+              <div className="flex items-center gap-2.5 py-1">
                 <input
                   type="checkbox"
                   id="isActive"
                   checked={isActive}
                   onChange={e => setIsActive(e.target.checked)}
-                  className="h-4 w-4 rounded border-zinc-300 text-brand-600 focus:ring-brand-500 dark:border-zinc-800"
+                  className="h-4 w-4 rounded border-zinc-300 text-brand-600 focus:ring-brand-500 dark:border-zinc-800 accent-brand-500"
                 />
-                <label htmlFor="isActive" className="text-xs font-semibold text-zinc-600 dark:text-zinc-400 select-none">
-                  Dompet Aktif (Tampilkan di Ringkasan & Dashboard)
+                <label htmlFor="isActive" className="text-xs font-medium text-zinc-700 dark:text-zinc-300 select-none cursor-pointer">
+                  Dompet Aktif (Tampilkan di Dashboard & Ringkasan)
                 </label>
               </div>
 
@@ -269,13 +275,13 @@ export const Wallets: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="rounded-xl border border-zinc-200 px-4 py-2.5 text-sm font-semibold text-zinc-600 hover:bg-zinc-50 dark:border-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-800"
+                  className="rounded-xl border border-zinc-200 px-4 py-2.5 text-xs font-semibold text-zinc-600 hover:bg-zinc-50 dark:border-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-800"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  className="rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 active:scale-[0.98] transition-all"
+                  className="rounded-xl bg-brand-500 px-5 py-2.5 text-xs font-bold text-white hover:bg-brand-600 active:scale-95 transition-all shadow-xs"
                 >
                   {editingWallet ? 'Simpan Perubahan' : 'Tambah Dompet'}
                 </button>
@@ -289,3 +295,4 @@ export const Wallets: React.FC = () => {
 };
 
 export default Wallets;
+

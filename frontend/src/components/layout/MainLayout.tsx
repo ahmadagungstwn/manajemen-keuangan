@@ -16,17 +16,17 @@ export const MainLayout: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen grid-bg">
+    <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 transition-colors">
       {/* Navigation Sidebar */}
       <Sidebar isOpen={isSidebarOpen} onClose={closeSidebar} />
 
       {/* Main Content Area */}
-      <div className="flex flex-col md:pl-64">
+      <div className="flex flex-col md:pl-64 min-h-screen">
         {/* Top Header */}
         <Header onMenuToggle={toggleSidebar} />
 
         {/* Page Content Container */}
-        <main className="flex-1 p-4 md:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
           <Outlet />
         </main>
       </div>
@@ -38,3 +38,4 @@ export const MainLayout: React.FC = () => {
 };
 
 export default MainLayout;
+
